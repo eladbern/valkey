@@ -1,0 +1,63 @@
+---
+name: Formal model (cluster)
+
+# Model checks the TLA+ specification of cluster mode in tests/formal/cluster.
+# Pull requests run the "pr" suite (about 10 minutes); the daily run uses the
+# larger "nightly" suite.
+
+on:
+  pull_request:
+    paths:
+      - "src/cluster.c"
+      - "src/cluster.h"
+      - "src/cluster_legacy.c"
+      - "src/cluster_legacy.h"
+      - "src/cluster_migrateslots.c"
+      - "src/cluster_migrateslots.h"
+      - "tests/formal/cluster/**"
+      - ".github/workflows/formal-cluster.yml"
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Model suite (pr or nightly)"
+        default: "nightly"
+
+permissions:
+  contents: read
+
+env:
+  TLA2TOOLS_VERSION: v1.8.0
+  TLA2TOOLS_SHA256: 23fd7a13617b05a86f2ed3de0d86776968fa1f4096bbff2f5db98190728d091d
+
+jobs:
+  model-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Download TLA+ tools
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/tla2tools.jar" \
+            "https://github.com/tlaplus/tlaplus/releases/download/${TLA2TOOLS_VERSION}/tla2tools.jar"
+          echo "${TLA2TOOLS_SHA256}  $RUNNER_TEMP/tla2tools.jar" | sha256sum -c -
+      - name: Model check
+        env:
+          TLA2TOOLS: ${{ runner.temp }}/tla2tools.jar
+          TLC_LOG_DIR: ${{ runner.temp }}/tlc-logs
+          TLC_WORKERS: "4"
+          TLC_HEAP: "12g"
+        # TLC runs on the Java 21 preinstalled on ubuntu-latest.
+        run: |
+          export PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          suite="pr"
+          if [ "${{ github.event_name }}" = "schedule" ]; then suite="nightly"; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then suite="${{ inputs.suite }}"; fi
+          python3 tests/formal/cluster/check.py --suite "$suite"
+      - name: Upload TLC logs
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: tlc-logs
+          path: ${{ runner.temp }}/tlc-logs

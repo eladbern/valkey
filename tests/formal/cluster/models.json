@@ -1,0 +1,20 @@
+[
+  {"name": "MigrHappy", "suites": ["pr", "nightly"], "expect": "pass", "mode": "bfs", "timeout": 600},
+  {"name": "ReachMigr", "suites": ["pr", "nightly"], "expect": "violation:NotMigrated", "mode": "bfs", "timeout": 600},
+  {"name": "MigrLinkDrop", "suites": ["pr", "nightly"], "expect": "pass", "mode": "bfs", "timeout": 600},
+  {"name": "MigrCrashSource", "suites": ["pr", "nightly"], "expect": "pass", "mode": "bfs", "timeout": 900},
+  {"name": "MigrCrashTarget", "suites": ["pr", "nightly"], "expect": "pass", "mode": "bfs", "timeout": 900},
+  {"name": "MigrCrashDeferred", "suites": ["pr", "nightly"], "expect": "pass", "mode": "bfs", "timeout": 900},
+  {"name": "MigrCancel", "suites": ["pr", "nightly"], "expect": "violation:NoLostWrite", "mode": "bfs", "timeout": 600},
+  {"name": "MigrPauseTimeout", "suites": ["pr", "nightly"], "expect": "violation:NoLostWrite", "mode": "bfs", "timeout": 600},
+  {"name": "ReachElect", "suites": ["pr", "nightly"], "expect": "violation:NotFailedOver", "mode": "bfs", "timeout": 900},
+  {"name": "ElectTwo", "suites": ["pr"], "expect": "pass", "mode": "simulate", "traces": 1500, "timeout": 900},
+  {"name": "ElectTwoDeferred", "suites": ["pr"], "expect": "pass", "mode": "simulate", "traces": 1500, "timeout": 900},
+  {"name": "ElectTwoSuspect", "suites": ["pr"], "expect": "pass", "mode": "simulate", "traces": 1500, "timeout": 900},
+  {"name": "MigrFailover", "suites": ["pr"], "expect": "pass", "mode": "simulate", "traces": 1500, "timeout": 900},
+  {"name": "ElectTwo", "suites": ["nightly"], "expect": "pass", "mode": "simulate", "traces": 50000, "timeout": 3000, "partial_ok": true},
+  {"name": "ElectTwoDeferred", "suites": ["nightly"], "expect": "pass", "mode": "simulate", "traces": 50000, "timeout": 3000, "partial_ok": true},
+  {"name": "ElectTwoSuspect", "suites": ["nightly"], "expect": "pass", "mode": "simulate", "traces": 50000, "timeout": 3000, "partial_ok": true},
+  {"name": "ElectSmall", "suites": ["nightly"], "expect": "pass", "mode": "bfs", "timeout": 2400, "partial_ok": true},
+  {"name": "MigrFailover", "suites": ["nightly"], "expect": "pass", "mode": "bfs", "timeout": 2400, "partial_ok": true}
+]
