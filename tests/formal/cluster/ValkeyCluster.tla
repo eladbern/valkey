@@ -45,7 +45,8 @@ FaultNames ==
       "pausetimeout",   \* the source's write pause times out
       "migrlinkdrop",   \* the migration connection drops
       "replmigration",  \* cluster-allow-replica-migration yes
-      "gossipreports"   \* failure reports travel in gossip; else see MarkFail
+      "gossipreports",  \* failure reports travel in gossip; else see MarkFail
+      "nowritabledelay" \* a restarted node accepts writes before hearing from peers
     }
 
 ASSUME Faults \subseteq FaultNames
@@ -164,7 +165,7 @@ SaveLater(n) ==
     ELSE SaveNow(n)
 
 ExpInProgress == exp.st \in {"connecting", "wait_snap", "streaming", "paused", "granted"}
-ImpInProgress(n) == imp[n] \in {"wait_ack", "recv_snap", "wait_paused", "fo_req"}
+ImpInProgress(n) == imp[n] \in {"wait_ack", "recv_snap", "wait_paused", "failover_req"}
 
 -----------------------------------------------------------------------------
 (* Initial state: a stable cluster with distinct configEpochs. *)
@@ -239,7 +240,7 @@ Write(n, s) ==
     \* CLUSTER_WRITABLE_DELAY (cluster_legacy.c:7514): a restarted node
     \* rejects queries for 2 s. The model assumes that is enough to hear
     \* from every running node.
-    /\ (up \ {n}) \subseteq heard[n]
+    /\ F("nowritabledelay") \/ (up \ {n}) \subseteq heard[n]
     /\ data' = [data EXCEPT ![n][s] = @ \cup {nextW}]
     /\ acked' = acked \cup {[id |-> nextW, slot |-> s, node |-> n]}
     /\ nextW' = nextW + 1
@@ -811,7 +812,7 @@ TRecv ==
     /\ LET m == Head(mS2T) IN
        CASE m.t = "establish" ->
               \* guard3: T must agree that S owns the slots (CMS:690-810)
-              IF role[T] = "P" /\ imp[T] \notin {"wait_ack", "recv_snap", "wait_paused", "fo_req", "cleanup"}
+              IF role[T] = "P" /\ imp[T] \notin {"wait_ack", "recv_snap", "wait_paused", "failover_req", "cleanup"}
                  /\ \A s \in MigrSlots : owner[T][s] = S
               THEN /\ imp' = [imp EXCEPT ![T] = "wait_ack"]
                    /\ importing' = [importing EXCEPT ![T] = @ \cup MigrSlots]
@@ -843,7 +844,7 @@ TRecv ==
                    /\ UNCHANGED <<importing, rq, data, heard>>
          [] m.t = "paused" ->
               IF imp[T] = "wait_paused"
-              THEN /\ imp' = [imp EXCEPT ![T] = "fo_req"]
+              THEN /\ imp' = [imp EXCEPT ![T] = "failover_req"]
                    /\ mT2S' = Append(mT2S, [t |-> "reqfailover", slot |-> 0, ws |-> {}])
                    /\ mS2T' = Tail(mS2T)
                    /\ UNCHANGED <<importing, rq, data, conn, heard>>
@@ -852,7 +853,7 @@ TRecv ==
                    /\ UNCHANGED <<importing, rq, data, heard>>
          [] m.t = "granted" ->
               \* the expected case is ImportTakeover
-              /\ imp[T] # "fo_req"
+              /\ imp[T] # "failover_req"
               /\ imp' = [imp EXCEPT ![T] = "cleanup"]
               /\ conn' = FALSE /\ mS2T' = <<>> /\ mT2S' = <<>>
               /\ UNCHANGED <<importing, rq, data>>
@@ -916,7 +917,7 @@ ImportTakeover ==
     /\ conn
     /\ mS2T # <<>>
     /\ Head(mS2T).t = "granted"
-    /\ imp[T] = "fo_req"
+    /\ imp[T] = "failover_req"
     /\ role[T] = "P"
     /\ mS2T' = Tail(mS2T)
     /\ LET b == BumpEpoch(T) IN

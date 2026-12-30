@@ -7,6 +7,7 @@
   {"name": "MigrCrashDeferred", "suites": ["pr", "nightly"], "expect": "pass", "mode": "bfs", "timeout": 900},
   {"name": "MigrCancel", "suites": ["pr", "nightly"], "expect": "violation:NoLostWrite", "mode": "bfs", "timeout": 600},
   {"name": "MigrPauseTimeout", "suites": ["pr", "nightly"], "expect": "violation:NoLostWrite", "mode": "bfs", "timeout": 600},
+  {"name": "MigrCrashSourceNoDelay", "suites": ["pr", "nightly"], "expect": "violation:NoLostWrite", "mode": "bfs", "timeout": 600},
   {"name": "ReachElect", "suites": ["pr", "nightly"], "expect": "violation:NotFailedOver", "mode": "bfs", "timeout": 900},
   {"name": "ElectTwo", "suites": ["pr"], "expect": "pass", "mode": "simulate", "traces": 1500, "timeout": 900},
   {"name": "ElectTwoDeferred", "suites": ["pr"], "expect": "pass", "mode": "simulate", "traces": 1500, "timeout": 900},

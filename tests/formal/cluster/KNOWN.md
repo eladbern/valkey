@@ -34,13 +34,31 @@ needs the target's ownership claim to take longer than the pause (at least
 2 s after the grant). The model has no time, so it always finds this.
 Related upstream pull requests: valkey-io/valkey#5410 and #5977.
 
+## K3. Source restart after FAILOVER-GRANTED relies on CLUSTER_WRITABLE_DELAY
+
+Model: `MigrCrashSourceNoDelay`. Invariant: `NoLostWrite`.
+
+1. Node 1 sends FAILOVER-GRANTED and node 2 takes slot 1 with a higher
+   configEpoch.
+2. Node 1 crashes before it hears node 2's claim. The export job and the
+   pause are not persisted.
+3. Node 1 restarts. Its `nodes.conf` says it owns slot 1, so it accepts and
+   acknowledges a write.
+4. Node 1 then hears node 2's claim, gives up the slot and deletes the
+   write.
+
+The only guard is `CLUSTER_WRITABLE_DELAY` (2 s, `cluster_legacy.c`): a
+restarted primary rejects queries for 2 s. The writes are safe only if node
+2's claim reaches node 1 within those 2 s. Nothing logs this path. The other
+migration models assume the delay is enough (fault `nowritabledelay` off).
+
 ## Checked and not reproduced
 
 | model | what it covers |
 |---|---|
 | `MigrHappy` | migration with client writes, no faults |
 | `MigrLinkDrop` | the migration connection drops at any point |
-| `MigrCrashSource` | the source crashes and restarts at any point |
+| `MigrCrashSource` | the source crashes and restarts at any point, with the writable delay assumption |
 | `MigrCrashTarget` | the target crashes and restarts at any point |
 | `MigrCrashDeferred` | as `MigrCrashTarget`, with the takeover's nodes.conf save in the next event loop |
 

@@ -54,7 +54,8 @@ timing assumptions are written into the model, and both are marked in the
 spec:
 
 - A restarted node accepts no writes until it has heard from every running
-  node. This stands for `CLUSTER_WRITABLE_DELAY`.
+  node. This stands for `CLUSTER_WRITABLE_DELAY`. The `nowritabledelay`
+  fault removes it; `KNOWN.md` K3 shows what breaks then.
 - A write is acknowledged only when no `nodes.conf` save is pending. Client
   replies are written after `clusterBeforeSleep` saved the config.
 
